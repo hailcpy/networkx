@@ -94,6 +94,9 @@ def cd_index(G, node, time_delta, *, time="time", weight=None):
     of forward citations in `i` and `w_{it}` is a matrix of weight for patent `i`
     at time `t`.
 
+    Citing nodes with the same `time` as the focal node are not counted, as in
+    Funk's `cdindex` package [2]_.
+
     The `datetime.timedelta` package can lead to off-by-one issues when converting
     from years to days. In the example above `timedelta(days=5 * 365)` looks like
     5 years, but it isn't because of leap year days. So it gives the same result
@@ -108,6 +111,7 @@ def cd_index(G, node, time_delta, *, time="time", weight=None):
            "A dynamic network measure of technological change."
            Management science 63, no. 3 (2017): 791-817.
            http://russellfunk.org/cdindex/static/papers/funk_ms_2017.pdf
+    .. [2] https://github.com/russellfunk/cdindex
 
     """
     if not all(time in G.nodes[n] for n in G):
