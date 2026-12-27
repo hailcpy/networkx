@@ -21,6 +21,18 @@ class TestReciprocity:
     def test_reciprocity_self_loops(self, edges, expected):
         assert nx.reciprocity(nx.DiGraph(edges)) == expected
 
+    @pytest.mark.parametrize(
+        ("edges", "expected"),
+        [
+            ([(0, 1), (1, 0)], 1.0),
+            ([(0, 1), (0, 1), (1, 0)], 1.0),
+            ([(0, 1, "a"), (1, 0, "b")], 1.0),
+            ([(0, 1), (0, 1), (1, 0), (0, 2)], 0.75),
+        ],
+    )
+    def test_reciprocity_multidigraph(self, edges, expected):
+        assert nx.reciprocity(nx.MultiDiGraph(edges)) == expected
+
     # test empty graph's overall reciprocity which will throw an error
     def test_overall_reciprocity_empty_graph(self):
         with pytest.raises(nx.NetworkXError):

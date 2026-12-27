@@ -95,5 +95,5 @@ def overall_reciprocity(G):
     if n_all_edge == 0:
         raise NetworkXError("Not defined for empty graphs")
 
-    n_overlap_edge = sum(1 for u, v in G.edges if G.has_edge(v, u))
+    n_overlap_edge = sum(1 for u, v in G.edges() if G.has_edge(v, u))
     return n_overlap_edge / n_all_edge
