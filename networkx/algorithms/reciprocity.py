@@ -39,6 +39,8 @@ def reciprocity(G, nodes=None):
     The reciprocity is not defined for isolated nodes.
     In such cases this function will return None.
 
+    A self-loop is its own reverse, so it counts as a reciprocated edge.
+
     """
     # If `nodes` is not specified, calculate the reciprocity of the graph.
     if nodes is None:
@@ -90,9 +92,8 @@ def overall_reciprocity(G):
 
     """
     n_all_edge = G.number_of_edges()
-    n_overlap_edge = (n_all_edge - G.to_undirected().number_of_edges()) * 2
-
     if n_all_edge == 0:
         raise NetworkXError("Not defined for empty graphs")
 
+    n_overlap_edge = sum(1 for u, v in G.edges if G.has_edge(v, u))
     return n_overlap_edge / n_all_edge

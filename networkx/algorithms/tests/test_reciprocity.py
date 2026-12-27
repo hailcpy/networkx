@@ -10,6 +10,17 @@ class TestReciprocity:
         reciprocity = nx.reciprocity(DG)
         assert reciprocity == 1.0
 
+    @pytest.mark.parametrize(
+        ("edges", "expected"),
+        [
+            ([(0, 0)], 1.0),
+            ([(0, 0), (0, 1), (1, 0)], 1.0),
+            ([(0, 0), (0, 1)], 0.5),
+        ],
+    )
+    def test_reciprocity_self_loops(self, edges, expected):
+        assert nx.reciprocity(nx.DiGraph(edges)) == expected
+
     # test empty graph's overall reciprocity which will throw an error
     def test_overall_reciprocity_empty_graph(self):
         with pytest.raises(nx.NetworkXError):
