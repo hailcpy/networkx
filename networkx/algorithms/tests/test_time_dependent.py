@@ -208,7 +208,7 @@ class TestCdIndex:
             2: {"time": datetime(1993, 1, 1)},
             3: {"time": datetime(1993, 1, 1)},
             4: {"time": datetime(1995, 1, 1)},
-            5: {"time": datetime(2005, 1, 1)},
+            5: {"time": datetime(1997, 1, 1)},
             6: {"time": datetime(2010, 1, 1)},
             7: {"time": datetime(2001, 1, 1)},
             8: {"time": datetime(2020, 1, 1)},
@@ -429,3 +429,25 @@ class TestCdIndex:
         nx.set_node_attributes(G, node_attrs)
 
         assert nx.cd_index(G, 5, time_delta=_delta) == 1
+
+    @pytest.mark.parametrize("outside_time", [1, 2, 6])
+    @pytest.mark.parametrize("cited", ["prior", "focal"])
+    def test_citations_outside_time_window(self, outside_time, cited):
+        G = nx.DiGraph([("focal", "prior"), ("citing", "focal")])
+        nx.set_node_attributes(G, {"prior": 0, "focal": 2, "citing": 5}, "time")
+        assert nx.cd_index(G, "focal", time_delta=3) == 1
+
+        G.add_edge("early", "prior")
+        G.nodes["early"]["time"] = 4
+        assert nx.cd_index(G, "focal", time_delta=3) == 0.5
+
+        G.add_edge("outside", cited)
+        G.nodes["outside"]["time"] = outside_time
+        assert nx.cd_index(G, "focal", time_delta=3) == 0.5
+
+    @pytest.mark.parametrize("other_time", [1, 2, 6])
+    def test_no_citations_in_time_window(self, other_time):
+        G = nx.DiGraph([("focal", "prior"), ("other", "prior")])
+        nx.set_node_attributes(G, {"prior": 0, "focal": 2, "other": other_time}, "time")
+        with pytest.raises(nx.NetworkXError, match="The cd index cannot be defined."):
+            nx.cd_index(G, "focal", time_delta=3)

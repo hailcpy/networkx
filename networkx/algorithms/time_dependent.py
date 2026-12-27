@@ -13,9 +13,9 @@ def cd_index(G, node, time_delta, *, time="time", weight=None):
     r"""Compute the CD index for `node` within the graph `G`.
 
     Calculates the CD index for the given node of the graph,
-    considering only its predecessors who have the `time` attribute
-    smaller than or equal to the `time` attribute of the `node`
-    plus `time_delta`.
+    considering only citing nodes (predecessors of `node` or of any of its
+    successors) whose `time` attribute is greater than the `time` attribute
+    of `node` and smaller than or equal to it plus `time_delta`.
 
     Parameters
     ----------
@@ -44,7 +44,7 @@ def cd_index(G, node, time_delta, *, time="time", weight=None):
     NetworkXError
        If not all nodes have a `time` attribute or
        `time_delta` and `time` attribute types are not compatible or
-       `n` equals 0.
+       no citing nodes are within the time window (`n_t` equals 0).
 
     NetworkXNotImplemented
         If `G` is a non-directed graph or a multigraph.
@@ -65,17 +65,17 @@ def cd_index(G, node, time_delta, *, time="time", weight=None):
     >>> G.add_edges_from(edges)
     >>> delta = timedelta(days=5 * 365)
     >>> nx.cd_index(G, 3, time_delta=delta, time="time")
-    0.5
+    1.0
     >>> nx.cd_index(G, 3, time_delta=delta, time="time", weight="weight")
-    0.12
+    0.25
 
     Integers can also be used for the time values:
     >>> node_times = {1: 2015, 2: 2012, 3: 2010, 4: 2008, 5: 2014}
     >>> nx.set_node_attributes(G, node_times, "new_time")
     >>> nx.cd_index(G, 3, time_delta=4, time="new_time")
-    0.5
+    1.0
     >>> nx.cd_index(G, 3, time_delta=4, time="new_time", weight="weight")
-    0.12
+    0.25
 
     Notes
     -----
@@ -114,21 +114,25 @@ def cd_index(G, node, time_delta, *, time="time", weight=None):
         raise nx.NetworkXError("Not all nodes have a 'time' attribute.")
 
     try:
-        # get target_date
-        target_date = G.nodes[node][time] + time_delta
-        # keep the predecessors that existed before the target date
-        pred = {i for i in G.pred[node] if G.nodes[i][time] <= target_date}
+        node_date = G.nodes[node][time]
+        target_date = node_date + time_delta
+        # nodes citing the focal node or its successors within the time window
+        citing = {
+            i
+            for i in set(G.pred[node]).union(*(G.pred[s] for s in G[node]))
+            if node_date < G.nodes[i][time] <= target_date
+        }
     except:
         raise nx.NetworkXError(
             "Addition and comparison are not supported between 'time_delta' "
             "and 'time' types."
         )
 
+    pred = citing & G.pred[node].keys()
     # -1 if any edge between node's predecessors and node's successors, else 1
     b = [-1 if any(j in G[i] for j in G[node]) else 1 for i in pred]
 
-    # n is size of the union of the focal node's predecessors and its successors' predecessors
-    n = len(pred.union(*(G.pred[s].keys() - {node} for s in G[node])))
+    n = len(citing)
     if n == 0:
         raise nx.NetworkXError("The cd index cannot be defined.")
 
